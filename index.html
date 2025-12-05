@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tree Planting Tracker - Make Earth Greener</title>
+  <!-- TailwindCSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'forest': '#1B4332',
+            'forest-light': '#2D6A4F',
+            'forest-lighter': '#40916C',
+            'leaf': '#52B788',
+            'leaf-light': '#74C69D',
+            'earth': '#8F7962',
+            'earth-light': '#B8A69F',
+            'cream': '#F1FAEE',
+            'cream-dark': '#E8F2E8'
+          },
+          boxShadow: {
+            'elevation': '0 10px 30px rgba(0, 0, 0, 0.1)',
+            'elevation-lg': '0 20px 50px rgba(0, 0, 0, 0.15)'
+          },
+          backgroundImage: {
+            'gradient-forest': 'linear-gradient(135deg, #1B4332 0%, #2D6A4F 100%)',
+            'gradient-leaf': 'linear-gradient(135deg, #40916C 0%, #74C69D 100%)',
+            'pattern-dots': 'radial-gradient(circle, rgba(74, 194, 110, 0.1) 1px, transparent 1px)',
+            'leaf-pattern': 'url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0C30 0 20 10 20 30C20 40 25 50 30 60C35 50 40 40 40 30C40 10 30 0 30 0Z\' fill=\'rgba(82, 183, 136, 0.05)\'/%3E%3C/svg%3E")'
+          }
+        }
+      },
+      darkMode: 'class'
+    }
+  </script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Leaflet for maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style id="app-style">
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+    
+    body {
+      transition: background-color 0.3s, color 0.3s;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    .light-theme {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8faf7;
+      --text-primary: #1B4332;
+      --text-secondary: #2D6A4F;
+      --card-bg: #ffffff;
+      --border-color: #D4E4D8;
+      --input-bg: #F8FAF7;
+    }
+    
+    .earth-theme {
+      --bg-primary: #F1FAEE;
+      --bg-secondary: #E8F2E8;
+      --text-primary: #1B4332;
+      --text-secondary: #2D6A4F;
+      --card-bg: #ffffff;
+      --border-color: #D4E4D8;
+      --input-bg: #F8FAF7;
+    }
+    
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+    }
+
+    /* Typography */
+    h1, h2, h3, h4, h5, h6 {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .heading-xl {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .heading-lg {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .heading-md {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+    }
+
+    .text-muted {
+      color: var(--text-secondary);
+      opacity: 0.75;
+    }
+    
+    /* Cards with proper elevation */
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 1rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .card:hover {
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .card-highlight {
+      background: linear-gradient(135deg, #F1FAEE 0%, #E8F2E8 100%);
+    }
+
+    /* Map styling */
+    #map {
+      height: 450px;
+      width: 100%;
+      border-radius: 1rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+    
+    /* Form inputs - premium styling */
+    .form-input, .form-select {
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 0.75rem;
+      padding: 0.75rem 1rem;
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.95);
+      color: var(--text-primary);
+      transition: all 0.3s ease;
+      font-size: 1rem;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: #74C69D;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(116, 198, 157, 0.2);
+      background-color: #ffffff;
+    }
+
+    .form-input::placeholder {
+      color: #A8DADC;
+      opacity: 0.8;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: white;
+      font-size: 0.95rem;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Buttons - premium styling */
+    .btn {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-weight: 600;
+      border-radius: 0.75rem;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.3);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    .btn:active::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2D6A4F 0%, #40916C 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(45, 106, 79, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(45, 106, 79, 0.4);
+    }
+
+    .btn-secondary {
+      background-color: var(--input-bg);
+      color: var(--text-primary);
+      border: 2px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-secondary);
+      border-color: #40916C;
+    }
+
+    .btn-danger {
+      background-color: #ff6b6b;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background-color: #ff5252;
+      transform: translateY(-2px);
+    }
+
+    /* Hero Section */
+    .hero {
+      background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 50%, #40916C 100%);
+      color: white;
+      padding: 6rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-with-image {
+      background-attachment: fixed;
+      background-position: center;
+      background-size: cover;
+      min-height: 70vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(27, 67, 50, 0.75) 0%, rgba(45, 106, 79, 0.7) 50%, rgba(64, 145, 108, 0.65) 100%);
+      z-index: 1;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(116, 198, 157, 0.2) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 1;
+      max-width: 600px;
+    }
+
+    /* Stats display */
+    .stat-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: #74C69D;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      opacity: 0.9;
+      margin-top: 0.5rem;
+    }
+    
+    /* Animations */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes slideInRight {
+      from {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 5px rgba(116, 198, 157, 0.3); }
+      50% { box-shadow: 0 0 15px rgba(116, 198, 157, 0.5); }
+    }
+
+    .animate-in {
+      animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    .delay-1 { animation-delay: 0.1s; }
+    .delay-2 { animation-delay: 0.2s; }
+    .delay-3 { animation-delay: 0.3s; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: white;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    .empty-state-icon {
+      font-size: 5rem;
+      color: #74C69D;
+      opacity: 0.7;
+      margin-bottom: 1rem;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .empty-state-text {
+      color: #A8DADC;
+      font-size: 1.1rem;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Charts styling */
+    .chart-container {
+      background: var(--card-bg);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+
+    .analytics-card h3 {
+      color: white;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+      font-weight: 700;
+      position: relative;
+      z-index: 10;
+    }
+
+    .analytics-card h3 i {
+      color: #74C69D;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .badge-success {
+      background-color: #D4EDDA;
+      color: #155724;
+    }
+
+    .badge-info {
+      background-color: #D1ECF1;
+      color: #0C5460;
+    }
+
+    /* Log item styling */
+    .log-item {
+      border-left: 4px solid #74C69D;
+      padding-left: 1.5rem;
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      position: relative;
+      transition: all 0.3s ease;
+      color: white;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    .log-item:hover {
+      background-color: rgba(255, 255, 255, 0.15);
+      padding-left: 1.75rem;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+    }
+
+    .log-item::before {
+      content: '';
+      position: absolute;
+      left: -8px;
+      top: 1.5rem;
+      width: 12px;
+      height: 12px;
+      background: #74C69D;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 0 0 2px var(--border-color);
+    }
+
+    .log-item h4 {
+      color: #A8DADC;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    .log-item .text-muted {
+      color: rgba(255, 255, 255, 0.85);
+      opacity: 1;
+    }
+
+    /* Section Headers with Background */
+    .section-header {
+      background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 100%);
+      padding: 3rem 2rem;
+      border-radius: 1.5rem;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 2rem;
+      box-shadow: 0 10px 30px rgba(27, 67, 50, 0.15);
+    }
+
+    .section-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -10%;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(116, 198, 157, 0.15) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .section-header::after {
+      content: '';
+      position: absolute;
+      bottom: -20%;
+      left: -5%;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(circle, rgba(82, 183, 136, 0.1) 0%, transparent 70%);
+      border-radius: 50%;
+    }
+
+    .section-header-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .section-icon {
+      width: 60px;
+      height: 60px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .section-title-group h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 0;
+      color: white;
+    }
+
+    .section-title-group p {
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin: 0.25rem 0 0 0;
+    }
+
+    /* Form Card Enhanced */
+    .form-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8faf7 100%);
+      border: 2px solid #D4E4D8;
+      border-radius: 1.5rem;
+      padding: 2rem;
+      box-shadow: 0 10px 40px rgba(27, 67, 50, 0.08);
+    }
+
+    .form-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(27, 67, 50, 0.85) 0%, rgba(45, 106, 79, 0.8) 100%);
+      border-radius: 1.5rem;
+      z-index: 2;
+    }
+
+    .form-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #52B788 0%, #74C69D 100%);
+      border-radius: 1.5rem 1.5rem 0 0;
+      z-index: 3;
+    }
+
+    /* Log Card Enhanced */
+    .log-card {
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0.95), rgba(248, 250, 247, 0.95));
+      border: 2px solid #D4E4D8;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(27, 67, 50, 0.08);
+    }
+
+    .log-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(27, 67, 50, 0.9) 0%, rgba(45, 106, 79, 0.85) 100%);
+      border-radius: 1.5rem;
+      z-index: 2;
+    }
+
+    .log-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #40916C 0%, #74C69D 100%);
+      z-index: 3;
+    }
+
+    /* Map Overlay */
+    .map-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(27, 67, 50, 0.7) 0%, rgba(45, 106, 79, 0.65) 100%);
+      border-radius: 1rem;
+      z-index: 2;
+    }
+
+    #map {
+      position: relative;
+      z-index: 3;
+    }
+
+    /* Analytics Cards Enhanced */
+    .analytics-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8faf7 100%);
+      border: 2px solid #D4E4D8;
+      border-radius: 1.5rem;
+      padding: 1.5rem;
+      box-shadow: 0 8px 25px rgba(27, 67, 50, 0.1);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .analytics-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(27, 67, 50, 0.88) 0%, rgba(45, 106, 79, 0.85) 100%);
+      border-radius: 1.5rem;
+      z-index: 2;
+    }
+
+    .analytics-card:hover {
+      box-shadow: 0 12px 35px rgba(27, 67, 50, 0.15);
+      transform: translateY(-4px);
+    }
+
+    .analytics-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #52B788 0%, #40916C 100%);
+      border-radius: 1.5rem 1.5rem 0 0;
+      z-index: 3;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      .hero {
+        padding: 4rem 1.5rem;
+      }
+
+      .heading-xl {
+        font-size: 2rem;
+      }
+
+      .heading-lg {
+        font-size: 1.5rem;
+      }
+
+      .desktop-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .stat-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title-group h2 {
+        font-size: 1.5rem;
+      }
+    }
+
+    /* Loading state */
+    .skeleton {
+      background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--border-color) 50%, var(--bg-secondary) 75%);
+      background-size: 200% 100%;
+      animation: loading 1.5s infinite;
+    }
+
+    @keyframes loading {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body class="earth-theme min-h-screen flex flex-col bg-gradient-to-b from-cream to-cream-dark">
+  <!-- Header Navigation -->
+  <header class="bg-gradient-forest text-white sticky top-0 z-50 shadow-elevation">
+    <div class="container mx-auto px-4 py-5 flex justify-between items-center">
+      <div class="flex items-center gap-4">
+        <!-- Logo Icon -->
+        <div class="relative">
+          <div class="w-14 h-14 bg-gradient-leaf rounded-xl flex items-center justify-center font-bold text-white shadow-elevation transform hover:scale-110 transition-transform">
+            <i class="fas fa-leaf text-2xl"></i>
+          </div>
+          <div class="absolute inset-0 rounded-xl bg-leaf opacity-20 blur-lg -z-10"></div>
+        </div>
+        
+        <!-- Brand Text -->
+        <div>
+          <h1 class="text-2xl font-black bg-gradient-to-r from-leaf-light via-leaf to-forest-lighter bg-clip-text text-transparent">
+            Tree Planting Tracker
+          </h1>
+          <p class="text-sm font-semibold text-leaf-light tracking-wide">🌍 Make Earth Greener</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <input id="import-file" type="file" accept="application/json" class="hidden" />
+        <button id="export-btn" title="Export data" class="btn btn-secondary px-3 py-2">
+          <i class="fas fa-download mr-2"></i>Export
+        </button>
+        <button id="import-btn" title="Import data" class="btn btn-secondary px-3 py-2">
+          <i class="fas fa-upload mr-2"></i>Import
+        </button>
+        <button id="theme-toggle" class="btn bg-leaf hover:bg-leaf-light text-white p-2 rounded-full transition-all">
+          <i id="theme-icon" class="fas fa-sun text-base"></i>
+        </button>
+        
+      </div>
+    </div>
+  </header>
+
+    <!-- Hero Section with Background Image -->
+    <section class="hero hero-with-image" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&h=600&fit=crop&q=80'); background-size: cover; background-position: center; background-attachment: fixed;">
+      <div class="hero-overlay"></div>
+      <div class="container mx-auto px-4 max-w-4xl relative z-10">
+        <div class="hero-content">
+          <h2 class="heading-xl mb-4 text-white animate-in drop-shadow-lg">
+            Plant trees. Track impact. <span class="text-leaf">Change the world.</span>
+          </h2>
+          <p class="text-lg text-leaf-light mb-8 animate-in delay-1 drop-shadow-md">
+            Join millions of people making a difference. Every tree you plant is a step towards a greener, healthier planet for future generations.
+          </p>
+          <div class="grid grid-cols-3 gap-4 animate-in delay-2">
+            <div class="stat-card">
+              <div class="stat-number" id="stat-trees">0</div>
+              <div class="stat-label">Trees Planted</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-number" id="stat-species">0</div>
+              <div class="stat-label">Species</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-number" id="stat-events">0</div>
+              <div class="stat-label">Events</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>  <!-- Main Content -->
+  <main class="container mx-auto px-4 py-8 flex-grow max-w-6xl">
+    <!-- Section 1: Record a Tree Planting -->
+    <div class="section-header">
+      <div class="section-header-content">
+        <div class="section-icon">
+          <i class="fas fa-seedling"></i>
+        </div>
+        <div class="section-title-group">
+          <h2>Record a Tree Planting</h2>
+          <p>Capture every tree you plant with detailed information</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form Panel -->
+    <div class="card form-card relative p-6 md:p-8 mb-8" style="background-image: url('https://images.unsplash.com/photo-1511884642898-4c92249e20b6?w=1200&h=600&fit=crop&q=80'); background-size: cover; background-position: center; background-attachment: fixed;">
+      <div class="form-overlay"></div>
+      <form id="planting-form" class="space-y-6 relative z-10">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="species" class="form-label">🌳 Tree Species</label>
+            <select id="species" name="species" class="form-select" required>
+              <option value="" disabled selected>Select a species</option>
+              <option value="Oak">🍃 Oak</option>
+              <option value="Pine">🌲 Pine</option>
+              <option value="Maple">🍁 Maple</option>
+              <option value="Birch">🌳 Birch</option>
+              <option value="Willow">🌿 Willow</option>
+              <option value="Cedar">🌲 Cedar</option>
+              <option value="Redwood">🌲 Redwood</option>
+              <option value="Other">❓ Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="plant-condition" class="form-label">🌱 Plant Condition/Stage</label>
+            <select id="plant-condition" name="plant-condition" class="form-select" required>
+              <option value="" disabled selected>Select condition</option>
+              <option value="Seed">🌾 Seed</option>
+              <option value="Seedling">🌱 Seedling (Young sprout)</option>
+              <option value="Sapling">🌿 Sapling (Young tree)</option>
+              <option value="Young Tree">🌳 Young Tree (1-5 years)</option>
+              <option value="Mature Tree">🌲 Mature Tree (5+ years)</option>
+              <option value="Old Growth">🌳 Old Growth Tree</option>
+            </select>
+          </div>
+          <div>
+            <label for="planting-date" class="form-label">📅 Planting Date</label>
+            <input type="date" id="planting-date" name="planting-date" class="form-input" required>
+          </div>
+          <div>
+            <label for="latitude" class="form-label">📍 Latitude</label>
+            <input type="number" id="latitude" name="latitude" step="0.000001" class="form-input" placeholder="37.7749" required>
+          </div>
+          <div>
+            <label for="longitude" class="form-label">📍 Longitude</label>
+            <input type="number" id="longitude" name="longitude" step="0.000001" class="form-input" placeholder="-122.4194" required>
+          </div>
+          <div class="md:col-span-2">
+            <label for="plant-use" class="form-label">🎯 Plant Use/Purpose</label>
+            <select id="plant-use" name="plant-use" class="form-select" required>
+              <option value="" disabled selected>Select primary use</option>
+              <option value="Shade & Cooling">🌳 Shade & Cooling</option>
+              <option value="Fruit Production">🍎 Fruit Production</option>
+              <option value="Wood/Timber">🪵 Wood/Timber</option>
+              <option value="Medicinal">💊 Medicinal</option>
+              <option value="Ornamental/Beauty">🌸 Ornamental/Beauty</option>
+              <option value="Soil Conservation">🌍 Soil Conservation</option>
+              <option value="Wildlife Habitat">🦜 Wildlife Habitat</option>
+              <option value="Carbon Offset">♻️ Carbon Offset</option>
+              <option value="Other">❓ Other</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label for="trees-count" class="form-label">🌱 Number of Trees</label>
+            <input type="number" id="trees-count" name="trees-count" min="1" class="form-input" placeholder="How many trees did you plant?" required>
+          </div>
+        </div>
+        
+        <div class="flex flex-col md:flex-row gap-3 justify-end pt-4 border-t border-border-color">
+          <button type="button" id="get-location" class="btn btn-secondary">
+            <i class="fas fa-location-crosshairs mr-2"></i> Use My Location
+          </button>
+          <button type="submit" class="btn btn-primary">
+            <i class="fas fa-plus-circle mr-2"></i> Add Entry
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Section 2: Planting Log & Map -->
+    <div class="section-header">
+      <div class="section-header-content">
+        <div class="section-icon">
+          <i class="fas fa-list"></i>
+        </div>
+        <div class="section-title-group">
+          <h2>Your Planting Records & Map</h2>
+          <p>View all your tree planting activities and their locations</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Map and Log Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+      <!-- Planting Log -->
+      <div class="card log-card relative p-6" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600&h=800&fit=crop&q=80'); background-size: cover; background-position: center;">
+        <div class="log-overlay"></div>
+        <div class="pt-2 relative z-10">
+          <h3 class="heading-md mb-4 flex items-center gap-2 text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">
+            <i class="fas fa-history text-leaf"></i>
+            Planting Log
+          </h3>
+          <div id="log-list" class="max-h-[600px] overflow-y-auto pr-2">
+            <div class="empty-state">
+              <div class="empty-state-icon"><i class="fas fa-leaf"></i></div>
+              <p class="empty-state-text">No plantings yet</p>
+              <p class="text-sm text-muted mt-2">Start by adding your first tree to track your impact</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Map -->
+      <div class="card relative overflow-hidden p-6">
+        <div class="pt-2 relative z-10">
+          <h3 class="heading-md mb-4 flex items-center gap-2 text-forest">
+            <i class="fas fa-map-location-dot text-leaf"></i>
+            Your Map
+          </h3>
+          <div id="map" class="rounded-lg" style="height: 520px; width: 100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Analytics & Insights -->
+    <div class="section-header">
+      <div class="section-header-content">
+        <div class="section-icon">
+          <i class="fas fa-chart-line"></i>
+        </div>
+        <div class="section-title-group">
+          <h2>Analytics & Insights</h2>
+          <p>Track your planting progress and impact over time</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analytics Section -->
+    <div class="mb-8">
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div class="analytics-card relative" style="background-image: url('https://images.unsplash.com/photo-1447884243551-c6227db76b6e?w=600&h=700&fit=crop&q=80'); background-size: cover; background-position: center;">
+          <div class="analytics-overlay"></div>
+          <div class="pt-2 relative z-10">
+            <h3 class="font-semibold mb-4 text-center text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">
+              <i class="fas fa-pie-chart text-leaf mr-2"></i>
+              Species Distribution
+            </h3>
+            <div class="h-80 bg-white bg-opacity-95 rounded-lg p-4">
+              <canvas id="species-chart"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="analytics-card relative" style="background-image: url('https://images.unsplash.com/photo-1426604342505-e51fe8439def?w=600&h=700&fit=crop&q=80'); background-size: cover; background-position: center;">
+          <div class="analytics-overlay"></div>
+          <div class="pt-2 relative z-10">
+            <h3 class="font-semibold mb-4 text-center text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">
+              <i class="fas fa-bar-chart text-leaf mr-2"></i>
+              Monthly Planting
+            </h3>
+            <div class="h-80 bg-white bg-opacity-95 rounded-lg p-4">
+              <canvas id="monthly-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Progress Chart -->
+      <div class="analytics-card relative" style="background-image: url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&h=600&fit=crop&q=80'); background-size: cover; background-position: center;">
+        <div class="analytics-overlay"></div>
+        <div class="pt-2 relative z-10">
+          <h3 class="font-semibold mb-4 text-center text-white" style="text-shadow: 0 2px 4px rgba(0,0,0,0.4);">
+            <i class="fas fa-line-chart text-leaf mr-2"></i>
+            Total Trees Planted Over Time
+          </h3>
+          <div class="h-80 bg-white bg-opacity-95 rounded-lg p-4">
+            <canvas id="progress-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gradient-forest text-white mt-auto">
+    <div class="container mx-auto px-4 py-8">
+      <div class="card bg-gradient-leaf text-white rounded-xl p-8 mb-8">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-10 h-10 bg-white bg-opacity-20 rounded-lg flex items-center justify-center">
+            <i class="fas fa-bell text-white"></i>
+          </div>
+          <h2 class="heading-md text-white">Planting Reminders</h2>
+        </div>
+        
+        <form id="reminder-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label for="reminder-date" class="form-label text-white">📅 Date & Time</label>
+            <input type="datetime-local" id="reminder-date" name="reminder-date" class="form-input" required>
+          </div>
+          <div class="md:col-span-2">
+            <label for="reminder-text" class="form-label text-white">📝 Reminder Note</label>
+            <input type="text" id="reminder-text" name="reminder-text" class="form-input" placeholder="e.g., Plant oak trees in the backyard" required>
+          </div>
+          <div class="md:col-span-3 flex justify-end">
+            <button type="submit" class="btn bg-white text-leaf hover:bg-cream px-6 py-2 rounded-lg font-semibold">
+              <i class="fas fa-bell mr-2"></i> Set Reminder
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="text-center text-sm border-t border-leaf-light border-opacity-30 pt-6">
+        <p>© 2025 Tree Planting Tracker | Making Earth Greener Together 🌍</p>
+        <p class="text-leaf-light text-xs mt-2">Every tree matters. Plant today. Impact tomorrow.</p>
+      </div>
+    </div>
+  </footer>
+
+  
+
+  <script id="app-script">
+    // API Configuration
+    const API_BASE_URL = 'http://localhost:5000/api';
+    
+    // Color palette
+    const colors = {
+      forest: '#1B4332',
+      forestLight: '#2D6A4F',
+      forestLighter: '#40916C',
+      leaf: '#52B788',
+      leafLight: '#74C69D',
+      chart: ['#1B4332', '#2D6A4F', '#40916C', '#52B788', '#74C69D', '#A8DADC']
+    };
+
+    // Theme Toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const body = document.body;
+    
+    function toggleTheme() {
+      if (body.classList.contains('earth-theme')) {
+        body.classList.remove('earth-theme');
+        body.classList.add('light-theme');
+        themeIcon.classList.remove('fa-sun');
+        themeIcon.classList.add('fa-leaf');
+        localStorage.setItem('treeTrackerTheme', 'light');
+      } else {
+        body.classList.remove('light-theme');
+        body.classList.add('earth-theme');
+        themeIcon.classList.remove('fa-leaf');
+        themeIcon.classList.add('fa-sun');
+        localStorage.setItem('treeTrackerTheme', 'earth');
+      }
+    }
+    
+    themeToggle.addEventListener('click', toggleTheme);
+    
+    // Apply saved theme
+    const savedTheme = localStorage.getItem('treeTrackerTheme') || 'earth';
+    if (savedTheme === 'light') {
+      body.classList.remove('earth-theme');
+      body.classList.add('light-theme');
+      themeIcon.classList.remove('fa-sun');
+      themeIcon.classList.add('fa-leaf');
+    }
+    
+    // Initialize the map
+    const map = L.map('map').setView([37.7749, -122.4194], 13);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }).addTo(map);
+    
+    // Sample data structure for the planting records
+    let plantingRecords = JSON.parse(localStorage.getItem('treePlantingRecords')) || [];
+
+    // Authentication removed - helper functions were intentionally removed
+    
+    // Chart instances
+    let charts = {};
+    
+    // Initialize charts
+    function initializeCharts() {
+      // Species Distribution Chart
+      const speciesCtx = document.getElementById('species-chart').getContext('2d');
+      charts.speciesChart = new Chart(speciesCtx, {
+        type: 'doughnut',
+        data: {
+          labels: [],
+          datasets: [{
+            data: [],
+            backgroundColor: colors.chart,
+            borderColor: '#fff',
+            borderWidth: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                padding: 15,
+                font: { size: 12, weight: '600' },
+                color: '#1B4332'
+              }
+            }
+          }
+        }
+      });
+      
+      // Monthly Planting Chart
+      const monthlyCtx = document.getElementById('monthly-chart').getContext('2d');
+      charts.monthlyChart = new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          datasets: [{
+            label: 'Trees Planted',
+            data: Array(12).fill(0),
+            backgroundColor: colors.forestLighter,
+            borderColor: colors.forest,
+            borderWidth: 2,
+            borderRadius: 8,
+            barPercentage: 0.7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#1B4332', font: { weight: '600' } },
+              grid: { color: 'rgba(27, 67, 50, 0.1)' }
+            },
+            x: {
+              ticks: { color: '#1B4332', font: { weight: '600' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+      
+      // Progress Chart
+      const progressCtx = document.getElementById('progress-chart').getContext('2d');
+      charts.progressChart = new Chart(progressCtx, {
+        type: 'line',
+        data: {
+          labels: [],
+          datasets: [{
+            label: 'Total Trees Planted',
+            data: [],
+            borderColor: colors.forest,
+            backgroundColor: 'rgba(27, 67, 50, 0.1)',
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: colors.leaf,
+            pointBorderColor: '#fff',
+            pointBorderWidth: 2,
+            pointRadius: 5,
+            pointHoverRadius: 7
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#1B4332', font: { weight: '600' } }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: '#1B4332', font: { weight: '600' } },
+              grid: { color: 'rgba(27, 67, 50, 0.1)' }
+            },
+            x: {
+              ticks: { color: '#1B4332', font: { weight: '600' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+    
+    initializeCharts();
+    
+    // Update stats display
+    function updateStats() {
+      const totalTrees = plantingRecords.reduce((sum, r) => sum + r.treesCount, 0);
+      const uniqueSpecies = new Set(plantingRecords.map(r => r.species)).size;
+      const totalEvents = plantingRecords.length;
+      
+      document.getElementById('stat-trees').textContent = totalTrees;
+      document.getElementById('stat-species').textContent = uniqueSpecies;
+      document.getElementById('stat-events').textContent = totalEvents;
+    }
+    
+    // Get Location Button
+    document.getElementById('get-location').addEventListener('click', function() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+          document.getElementById('latitude').value = position.coords.latitude.toFixed(6);
+          document.getElementById('longitude').value = position.coords.longitude.toFixed(6);
+          
+          // Center the map on the current location
+          map.setView([position.coords.latitude, position.coords.longitude], 15);
+          
+          // Add a temporary marker
+          const circle = L.circle([position.coords.latitude, position.coords.longitude], {
+            color: colors.leaf,
+            fillColor: colors.leafLight,
+            fillOpacity: 0.3,
+            radius: 100,
+            weight: 2
+          }).addTo(map);
+          
+          L.marker([position.coords.latitude, position.coords.longitude], {
+            icon: L.icon({
+              iconUrl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNiIgaGVpZ2h0PSIyNiIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjNTJCNzg4IiBkPSJNMTIgMGM2LjYyNyAwIDEyIDUuMzczIDEyIDEycy01LjM3MyAxMi0xMiAxMlMwIDE4LjYyNyAwIDEyIDUuMzczIDAgMTIgMHptMCA4Yy0yLjIwNSAwLTQgMS43OTUtNCA0czEuNzk1IDQgNCA0IDQtMS43OTUgNC00LTEuNzk1LTQtNC00eiIvPjwvc3ZnPg==',
+              iconSize: [26, 26],
+              iconAnchor: [13, 26]
+            })
+          }).addTo(map).bindPopup('📍 Your current location').openPopup();
+            
+        }, error => {
+          alert("Unable to retrieve your location. Please enter coordinates manually.");
+        });
+      } else {
+        alert("Geolocation is not supported by this browser.");
+      }
+    });
+    
+    // Form submission
+    document.getElementById('planting-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const species = document.getElementById('species').value;
+      const plantCondition = document.getElementById('plant-condition').value;
+      const plantUse = document.getElementById('plant-use').value;
+      const plantingDate = document.getElementById('planting-date').value;
+      const latitude = parseFloat(document.getElementById('latitude').value);
+      const longitude = parseFloat(document.getElementById('longitude').value);
+      const treesCount = parseInt(document.getElementById('trees-count').value);
+      
+      if (!species || !plantCondition || !plantUse || !plantingDate || isNaN(latitude) || isNaN(longitude) || isNaN(treesCount) || treesCount < 1) {
+        alert("Please fill all fields with valid data.");
+        return;
+      }
+      
+      const newRecord = {
+        species,
+        plantCondition,
+        plantUse,
+        plantingDate,
+        latitude,
+        longitude,
+        treesCount
+      };
+      
+      try {
+        const savedRecord = await addRecordToBackend(newRecord);
+        plantingRecords.push(savedRecord);
+        updateUI();
+        document.getElementById('planting-form').reset();
+        
+        // Show notification
+        showNotification(`🎉 Great! You planted ${treesCount} ${species} tree(s) at ${plantCondition} stage!`);
+      } catch (error) {
+        console.error('Error:', error);
+      }
+    });
+    
+    // Update the UI
+    function updateUI() {
+      updateStats();
+      updateLogList();
+      updateMap();
+      updateCharts();
+    }
+    
+    // Update the log list
+    function updateLogList() {
+      const logList = document.getElementById('log-list');
+      
+      if (plantingRecords.length === 0) {
+        logList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon"><i class="fas fa-leaf"></i></div>
+            <p class="empty-state-text">No plantings yet</p>
+            <p class="text-sm text-muted mt-2">Start by adding your first tree to track your impact</p>
+          </div>
+        `;
+        return;
+      }
+      
+      logList.innerHTML = '';
+      
+      const sortedRecords = [...plantingRecords].sort((a, b) => 
+        new Date(b.plantingDate) - new Date(a.plantingDate)
+      );
+      
+      sortedRecords.forEach(record => {
+        const date = new Date(record.plantingDate).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        });
+        
+        const logItem = document.createElement('div');
+        logItem.className = 'log-item';
+        logItem.innerHTML = `
+          <div class="flex justify-between items-start">
+            <div class="flex-1">
+              <h4 class="font-bold text-forest">${record.species}</h4>
+              <div class="text-sm text-muted mt-2 space-y-1">
+                <div><i class="fas fa-calendar text-leaf mr-2"></i>${date}</div>
+                <div><i class="fas fa-tree text-leaf mr-2"></i>${record.treesCount} tree${record.treesCount > 1 ? 's' : ''}</div>
+                <div><i class="fas fa-leaf text-leaf mr-2"></i><strong>Stage:</strong> ${record.plantCondition || 'N/A'}</div>
+                <div><i class="fas fa-star text-leaf mr-2"></i><strong>Use:</strong> ${record.plantUse || 'N/A'}</div>
+                <div><i class="fas fa-map-pin text-leaf mr-2"></i>${record.latitude.toFixed(4)}, ${record.longitude.toFixed(4)}</div>
+              </div>
+            </div>
+            <div class="flex gap-2 ml-4">
+              <button class="edit-btn text-leaf hover:text-forest-light transition-colors p-2" data-id="${record._id}" title="Edit">
+                <i class="fas fa-edit"></i>
+              </button>
+              <button class="delete-btn text-red-500 hover:text-red-700 transition-colors p-2" data-id="${record._id}" title="Delete">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        
+        logList.appendChild(logItem);
+      });
+      
+      // Add event listeners
+      document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          editRecord(this.getAttribute('data-id'));
+        });
+      });
+      
+      document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          deleteRecord(this.getAttribute('data-id'));
+        });
+      });
+    }
+    
+    // Update the map
+    function updateMap() {
+      map.eachLayer(layer => {
+        if (layer instanceof L.Marker) {
+          map.removeLayer(layer);
+        }
+      });
+      
+      if (plantingRecords.length === 0) return;
+      
+      const bounds = L.latLngBounds();
+      const speciesCounts = {};
+      
+      plantingRecords.forEach(record => {
+        speciesCounts[record.species] = (speciesCounts[record.species] || 0) + record.treesCount;
+        
+        const marker = L.marker([record.latitude, record.longitude], {
+          icon: L.icon({
+            iconUrl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjMjBCRDQyIiBkPSJNMTIgMGMtNi42MjcgMC0xMiA1LjM3My0xMiAxMnM1LjM3MyAxMiAxMiAxMiAxMi01LjM3MyAxMi0xMi01LjM3My0xMi0xMi0xMnptMCA4Yy0yLjIwNSAwLTQgMS43OTUtNCA0czEuNzk1IDQgNCA0IDQtMS43OTUgNC00LTEuNzk1LTQtNC00eiIvPjwvc3ZnPg==',
+            iconSize: [32, 32],
+            iconAnchor: [16, 32]
+          })
+        }).addTo(map);
+        
+        const date = new Date(record.plantingDate).toLocaleDateString();
+        marker.bindPopup(`
+          <div class="text-sm">
+            <strong class="text-forest">${record.species}</strong><br>
+            📅 ${date}<br>
+            🌱 ${record.treesCount} tree${record.treesCount > 1 ? 's' : ''}<br>
+          </div>
+        `);
+        
+        bounds.extend([record.latitude, record.longitude]);
+      });
+      
+      if (plantingRecords.length > 0) {
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+    }
+    
+    // Update the charts
+    function updateCharts() {
+      if (plantingRecords.length === 0) return;
+      
+      // Species distribution
+      const speciesCount = {};
+      plantingRecords.forEach(record => {
+        speciesCount[record.species] = (speciesCount[record.species] || 0) + record.treesCount;
+      });
+      
+      charts.speciesChart.data.labels = Object.keys(speciesCount);
+      charts.speciesChart.data.datasets[0].data = Object.values(speciesCount);
+      charts.speciesChart.update();
+      
+      // Monthly data
+      const monthlyData = Array(12).fill(0);
+      plantingRecords.forEach(record => {
+        const month = new Date(record.plantingDate).getMonth();
+        monthlyData[month] += record.treesCount;
+      });
+      
+      charts.monthlyChart.data.datasets[0].data = monthlyData;
+      charts.monthlyChart.update();
+      
+      // Progress chart
+      const sortedRecords = [...plantingRecords].sort((a, b) => 
+        new Date(a.plantingDate) - new Date(b.plantingDate)
+      );
+      
+      const months = new Set();
+      sortedRecords.forEach(record => {
+        const date = new Date(record.plantingDate);
+        months.add(`${date.getFullYear()}-${date.getMonth() + 1}`);
+      });
+      
+      const sortedMonths = Array.from(months).sort();
+      let cumulativeTrees = 0;
+      const cumulativeData = [];
+      const progressLabels = [];
+      
+      sortedMonths.forEach(monthYear => {
+        const [year, month] = monthYear.split('-');
+        const monthRecords = plantingRecords.filter(record => {
+          const date = new Date(record.plantingDate);
+          return date.getFullYear() === parseInt(year) && date.getMonth() + 1 === parseInt(month);
+        });
+        
+        const treesInMonth = monthRecords.reduce((sum, record) => sum + record.treesCount, 0);
+        cumulativeTrees += treesInMonth;
+        cumulativeData.push(cumulativeTrees);
+        
+        const date = new Date(parseInt(year), parseInt(month) - 1, 1);
+        progressLabels.push(date.toLocaleDateString('default', { month: 'short', year: '2-digit' }));
+      });
+      
+      charts.progressChart.data.labels = progressLabels;
+      charts.progressChart.data.datasets[0].data = cumulativeData;
+      charts.progressChart.update();
+    }
+    
+    // Edit record
+    function editRecord(id) {
+      const record = plantingRecords.find(r => r._id === id);
+      if (!record) return;
+      
+      document.getElementById('species').value = record.species;
+      document.getElementById('plant-condition').value = record.plantCondition || '';
+      document.getElementById('plant-use').value = record.plantUse || '';
+      document.getElementById('planting-date').value = record.plantingDate.split('T')[0];
+      document.getElementById('latitude').value = record.latitude;
+      document.getElementById('longitude').value = record.longitude;
+      document.getElementById('trees-count').value = record.treesCount;
+      
+      document.getElementById('planting-form').scrollIntoView({ behavior: 'smooth' });
+      
+      const submitButton = document.querySelector('#planting-form button[type="submit"]');
+      submitButton.innerHTML = '<i class="fas fa-save mr-2"></i> Update Entry';
+      submitButton.classList.add('updating');
+      submitButton.dataset.editId = id;
+      
+      if (!document.getElementById('cancel-edit')) {
+        const cancelButton = document.createElement('button');
+        cancelButton.id = 'cancel-edit';
+        cancelButton.className = 'btn btn-secondary';
+        cancelButton.type = 'button';
+        cancelButton.innerHTML = '<i class="fas fa-times mr-2"></i> Cancel';
+        cancelButton.addEventListener('click', resetForm);
+        submitButton.parentNode.insertBefore(cancelButton, submitButton);
+      }
+      
+      document.getElementById('planting-form').onsubmit = async function(e) {
+        e.preventDefault();
+        const editId = submitButton.dataset.editId;
+        const index = plantingRecords.findIndex(r => r._id === editId);
+        
+        if (index !== -1) {
+          const updatedRecord = {
+            species: document.getElementById('species').value,
+            plantCondition: document.getElementById('plant-condition').value,
+            plantUse: document.getElementById('plant-use').value,
+            plantingDate: document.getElementById('planting-date').value,
+            latitude: parseFloat(document.getElementById('latitude').value),
+            longitude: parseFloat(document.getElementById('longitude').value),
+            treesCount: parseInt(document.getElementById('trees-count').value)
+          };
+          
+          try {
+            await updateRecordInBackend(editId, updatedRecord);
+            plantingRecords[index] = { ...updatedRecord, _id: editId };
+            updateUI();
+            resetForm();
+            showNotification('✅ Record updated successfully!');
+          } catch (error) {
+            console.error('Error:', error);
+          }
+        }
+      };
+    }
+    
+    // Delete record
+    function deleteRecord(id) {
+      if (confirm('🗑️ Are you sure you want to delete this planting record?')) {
+        deleteRecordFromBackend(id).then(() => {
+          plantingRecords = plantingRecords.filter(record => record._id !== id);
+          updateUI();
+        }).catch(error => {
+          console.error('Error:', error);
+        });
+      }
+    }
+    
+    // Reset form
+    function resetForm() {
+      document.getElementById('planting-form').reset();
+      const submitButton = document.querySelector('#planting-form button[type="submit"]');
+      submitButton.innerHTML = '<i class="fas fa-plus-circle mr-2"></i> Add Entry';
+      submitButton.classList.remove('updating');
+      delete submitButton.dataset.editId;
+      
+      const cancelButton = document.getElementById('cancel-edit');
+      if (cancelButton) cancelButton.remove();
+      
+      document.getElementById('planting-form').onsubmit = async function(e) {
+        e.preventDefault();
+        const species = document.getElementById('species').value;
+        const plantCondition = document.getElementById('plant-condition').value;
+        const plantUse = document.getElementById('plant-use').value;
+        const plantingDate = document.getElementById('planting-date').value;
+        const latitude = parseFloat(document.getElementById('latitude').value);
+        const longitude = parseFloat(document.getElementById('longitude').value);
+        const treesCount = parseInt(document.getElementById('trees-count').value);
+        
+        if (!species || !plantCondition || !plantUse || !plantingDate || isNaN(latitude) || isNaN(longitude) || isNaN(treesCount)) {
+          alert('Please fill all fields with valid data.');
+          return;
+        }
+        
+        const newRecord = { species, plantCondition, plantUse, plantingDate, latitude, longitude, treesCount };
+        try {
+          const savedRecord = await addRecordToBackend(newRecord);
+          plantingRecords.push(savedRecord);
+          updateUI();
+          this.reset();
+          showNotification(`🎉 Great! You planted ${treesCount} ${species} tree(s) at ${plantCondition} stage!`);
+        } catch (error) {
+          console.error('Error:', error);
+        }
+      };
+    }
+    
+    // Reminders
+    document.getElementById('reminder-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      
+      const reminderDate = document.getElementById('reminder-date').value;
+      const reminderText = document.getElementById('reminder-text').value;
+      
+      const reminderTime = new Date(reminderDate).getTime();
+      const currentTime = new Date().getTime();
+      
+      if (reminderTime <= currentTime) {
+        alert('Please select a future date and time.');
+        return;
+      }
+      
+      const reminders = JSON.parse(localStorage.getItem('treePlantingReminders')) || [];
+      reminders.push({ id: Date.now(), date: reminderDate, text: reminderText });
+      localStorage.setItem('treePlantingReminders', JSON.stringify(reminders));
+      
+      showNotification('🔔 Reminder set successfully!');
+      this.reset();
+      
+      if ('Notification' in window && Notification.permission === 'granted') {
+        scheduleReminder(reminderDate, reminderText);
+      } else if ('Notification' in window && Notification.permission !== 'denied') {
+        Notification.requestPermission().then(permission => {
+          if (permission === 'granted') scheduleReminder(reminderDate, reminderText);
+        });
+      }
+    });
+    
+    function scheduleReminder(dateString, text) {
+      const reminderTime = new Date(dateString).getTime();
+      const currentTime = new Date().getTime();
+      const timeUntilReminder = reminderTime - currentTime;
+      
+      if (timeUntilReminder > 0) {
+        setTimeout(() => {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('🌳 Tree Planting Reminder', {
+              body: text,
+              icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjMjBCRDQyIiBkPSJNMTIgMEM1LjM3MyAwIDAgNS4zNzMgMCAxMnM1LjM3MyAxMiAxMiAxMiAxMi01LjM3MyAxMi0xMi01LjM3My0xMi0xMi0xMnptMCA4Yy0yLjIwNSAwLTQgMS43OTUtNCA0czEuNzk1IDQgNCA0IDQtMS43OTUgNC00LTEuNzk1LTQtNC00eiIvPjwvc3ZnPg=='
+            });
+          }
+        }, timeUntilReminder);
+      }
+    }
+    
+    function showNotification(message) {
+      const notification = document.createElement('div');
+      notification.className = 'fixed bottom-4 right-4 bg-gradient-leaf text-white px-6 py-3 rounded-lg shadow-elevation z-50 animate-in';
+      notification.innerHTML = message;
+      document.body.appendChild(notification);
+      
+      setTimeout(() => notification.remove(), 3000);
+    }
+
+    // Centralized save helper to ensure consistent persistence
+    function saveData() {
+      // Primary persistence is backend; keep a local fallback copy as well
+      try {
+        localStorage.setItem('treePlantingRecords', JSON.stringify(plantingRecords || []));
+      } catch (e) {
+        // ignore
+      }
+    }
+    
+    // Fetch records from backend API
+    async function fetchRecordsFromBackend() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/planting`);
+        if (!response.ok) throw new Error('Failed to fetch records');
+        const data = await response.json();
+        return data.data || [];
+      } catch (error) {
+        console.error('Error fetching records:', error);
+        showNotification('⚠️ Error loading records from backend');
+        return [];
+      }
+    }
+    
+    // Add record to backend API
+    async function addRecordToBackend(record) {
+      try {
+        console.log('Sending record to backend:', record);
+        console.log('API URL:', `${API_BASE_URL}/planting`);
+        const headers = { 'Content-Type': 'application/json' };
+
+        const response = await fetch(`${API_BASE_URL}/planting`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(record)
+        });
+
+        console.log('Response status:', response.status);
+        const data = await response.json();
+        console.log('Response data:', data);
+
+        if (!response.ok) {
+          throw new Error(data.message || 'Failed to add record');
+        }
+
+        return data.data;
+      } catch (error) {
+        console.error('Error adding record:', error);
+        showNotification(`❌ Error: ${error.message}`);
+        throw error;
+      }
+    }
+    
+    // Update record in backend API
+    async function updateRecordInBackend(id, record) {
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        const response = await fetch(`${API_BASE_URL}/planting/${id}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(record)
+        });
+        if (!response.ok) throw new Error('Failed to update record');
+        const data = await response.json();
+        return data.data;
+      } catch (error) {
+        console.error('Error updating record:', error);
+        showNotification('❌ Error updating database');
+        throw error;
+      }
+    }
+    
+    // Delete record from backend API
+    async function deleteRecordFromBackend(id) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/planting/${id}`, {
+          method: 'DELETE'
+        });
+        if (!response.ok) throw new Error('Failed to delete record');
+        return true;
+      } catch (error) {
+        console.error('Error deleting record:', error);
+        showNotification('❌ Error deleting from database');
+        throw error;
+      }
+    }
+    
+    // Export / Import (Backup & Restore)
+    function exportData() {
+      const payload = {
+        plantingRecords: plantingRecords || [],
+        reminders: JSON.parse(localStorage.getItem('treePlantingReminders')) || [],
+        theme: localStorage.getItem('treeTrackerTheme') || 'earth'
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tree-planting-backup-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showNotification('💾 Data exported successfully');
+    }
+
+    function handleImportFile(file) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data.plantingRecords && Array.isArray(data.plantingRecords)) {
+            plantingRecords = data.plantingRecords;
+            saveData();
+          }
+          if (data.reminders && Array.isArray(data.reminders)) {
+            localStorage.setItem('treePlantingReminders', JSON.stringify(data.reminders));
+          }
+          if (data.theme) {
+            localStorage.setItem('treeTrackerTheme', data.theme);
+          }
+          updateUI();
+          showNotification('🔄 Data imported successfully');
+        } catch (err) {
+          alert('Invalid backup file. Unable to import.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Wire up export/import buttons
+    document.addEventListener('DOMContentLoaded', () => {
+      const exportBtn = document.getElementById('export-btn');
+      const importBtn = document.getElementById('import-btn');
+      const importFile = document.getElementById('import-file');
+
+      // export/import and other page wiring
+
+      if (exportBtn) exportBtn.addEventListener('click', exportData);
+      if (importBtn) importBtn.addEventListener('click', () => importFile.click());
+      if (importFile) importFile.addEventListener('change', function() {
+        if (this.files && this.files.length) {
+          if (!confirm('Importing will replace current data. Continue?')) return;
+          handleImportFile(this.files[0]);
+          this.value = null;
+        }
+      });
+    });
+
+    // Ensure data is saved before page unload (extra safety)
+    window.addEventListener('beforeunload', () => {
+      try {
+        saveData();
+      } catch (e) {
+        // ignore
+      }
+    });
+    // Initialize
+    (async () => {
+      plantingRecords = await fetchRecordsFromBackend();
+      updateUI();
+      
+      // Load reminders
+      const reminders = JSON.parse(localStorage.getItem('treePlantingReminders')) || [];
+      const currentTime = new Date().getTime();
+      reminders.forEach(reminder => {
+        const reminderTime = new Date(reminder.date).getTime();
+        if (reminderTime > currentTime) {
+          scheduleReminder(reminder.date, reminder.text);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
